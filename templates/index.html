@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Amazon Bedrock AI Assistant</title>
+  <style>
+    :root {font-family:Inter,system-ui,-apple-system,sans-serif;color-scheme:dark}
+    * {box-sizing:border-box}
+    body {margin:0;background:#09111f;color:#e5edf7}
+    .wrap {max-width:920px;margin:auto;padding:24px}
+    header {display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1 {font-size:clamp(23px,4vw,33px);margin:12px 0}
+    .sub {color:#a4b5cc;font-size:14px;margin:0 0 18px}
+    .chat {height:min(65vh,650px);min-height:360px;overflow:auto;padding:20px;background:#111f33;border:1px solid #304159;border-radius:16px}
+    .bubble {padding:13px 16px;margin:13px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-radius:12px;max-width:86%}
+    .user {background:#155aa2;margin-left:auto}
+    .assistant {background:#273951}
+    form {display:flex;gap:10px;margin-top:15px}
+    input {flex:1;min-width:0;background:#172a43;border:1px solid #42536b;color:white;border-radius:12px;padding:14px;font:inherit}
+    button {background:#59c5f9;color:#071320;border:0;border-radius:11px;padding:12px 16px;font-weight:700;cursor:pointer}
+    button:disabled {opacity:.55;cursor:wait}
+    footer {color:#9caec4;margin-top:12px;font-size:12px}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header><h1>☁️ Bedrock AI Assistant</h1><button id="reset" type="button">New chat</button></header>
+    <p class="sub">Generative AI using Amazon Bedrock · Python Flask · AWS</p>
+    <section class="chat" id="chat" aria-live="polite" aria-label="Chat messages"></section>
+    <form id="form"><input id="prompt" maxlength="8000" autocomplete="off" aria-label="Message" placeholder="Ask about AWS, DevOps, Linux, Python..." required><button id="send">Send</button></form>
+    <footer id="status">Demo application • Check AWS charges before use</footer>
+  </main>
+  <script>
+    const chat = document.querySelector("#chat");
+    const input = document.querySelector("#prompt");
+    const send = document.querySelector("#send");
+    const reset = document.querySelector("#reset");
+    const status = document.querySelector("#status");
+    let history = [];
+    function bubble(role, text) {
+      const node = document.createElement("div");
+      node.className = "bubble " + role;
+      node.textContent = text; // Never inject untrusted model output as HTML.
+      chat.appendChild(node);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    function welcome() { bubble("assistant", "Hello! Ask me a question about cloud computing or programming."); }
+    reset.addEventListener("click", () => { history = []; chat.replaceChildren(); status.textContent = "New conversation"; welcome(); });
+    document.querySelector("#form").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (send.disabled) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const messages = [...history.slice(-10), {role:"user", text}];
+      bubble("user", text);
+      input.value = "";
+      send.disabled = true;
+      reset.disabled = true;
+      send.textContent = "Thinking...";
+      try {
+        const response = await fetch("/chat", {
+          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({messages})
+        });
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || "Unexpected response");
+        bubble("assistant", result.response || "(No text returned)");
+        history = [...messages, {role:"assistant",text:result.response || "(No text returned)"}];
+        status.textContent = "Model: " + result.model + " | Tokens: " + (result.usage.totalTokens ?? "n/a");
+      } catch (err) { bubble("assistant", "Request failed: " + err.message); }
+      finally { send.disabled = false; reset.disabled = false; send.textContent = "Send"; input.focus(); }
+    });
+    welcome();
+  </script>
+</body>
+</html>
