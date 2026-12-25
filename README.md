@@ -255,6 +255,12 @@ The local SSO profile and EC2 instance role are alternative credential sources. 
 ├── iam/bedrock-policy.json
 ├── scripts/ec2-user-data.sh
 ├── scripts/verify.sh
+├── scripts/setup-local.sh
+├── scripts/run-local.sh
+├── scripts/test-bedrock.sh
+├── scripts/test-api.sh
+├── scripts/ec2-diagnostics.sh
+├── scripts/ec2-update.sh
 ├── tests/test_app.py
 └── docs/
     ├── ARCHITECTURE.md
@@ -483,6 +489,78 @@ Use [troubleshooting](docs/TROUBLESHOOTING.md) and [security and cost controls](
 | User data fails | Inspect cloud-init status and output log |
 
 See [full troubleshooting guide](docs/TROUBLESHOOTING.md).
+
+## Shell script automation
+
+| Script | Execution environment | Purpose |
+|---|---|---|
+| [setup-local.sh](scripts/setup-local.sh) | macOS/Linux Bash | Virtual environment, dependencies, mocked tests |
+| [run-local.sh](scripts/run-local.sh) | macOS/Linux Bash | Verify AWS identity and start Flask |
+| [test-bedrock.sh](scripts/test-bedrock.sh) | AWS CLI v2 with approved credentials | Live model invocation |
+| [test-api.sh](scripts/test-api.sh) | Bash with curl | Live health and chat requests |
+| [ec2-user-data.sh](scripts/ec2-user-data.sh) | EC2 launch user data | First-boot deployment |
+| [ec2-diagnostics.sh](scripts/ec2-diagnostics.sh) | EC2 terminal | Service and cloud-init diagnostics |
+| [ec2-update.sh](scripts/ec2-update.sh) | EC2 terminal as ec2-user | Fast-forward update, tests, restart and health check |
+| [verify.sh](scripts/verify.sh) | Activated Python environment | Offline tests and optional health check |
+
+```mermaid
+flowchart TD
+ A["Clone repository"] --> B["setup-local.sh"]
+ B --> C["Authenticate AWS profile"]
+ C --> D["test-bedrock.sh"]
+ D --> E["run-local.sh"]
+ E --> F["test-api.sh in second terminal"]
+ F --> G["EC2 Console launch with user data"]
+ G --> H["ec2-diagnostics.sh"]
+ H --> I["ec2-update.sh for later releases"]
+```
+
+### Local execution — macOS and Linux
+
+```bash
+git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git
+cd aws-bedrock-ai-chatbot
+bash scripts/setup-local.sh
+# Use an existing approved SSO profile, or configure one first.
+aws configure sso --profile bedrock-lab
+aws sso login --profile bedrock-lab
+export AWS_PROFILE=bedrock-lab
+bash scripts/test-bedrock.sh
+bash scripts/run-local.sh
+```
+
+Open http://127.0.0.1:5000. In a second terminal from the repository:
+
+```bash
+bash scripts/test-api.sh
+source .venv/bin/activate
+bash scripts/verify.sh --health
+```
+
+Both live test scripts invoke Bedrock and may incur charges. Windows users should follow [PowerShell instructions](docs/LOCAL_SETUP.md), or use Bash within a configured WSL environment.
+
+### EC2 Console deployment and maintenance
+
+Paste the existing [user data script](scripts/ec2-user-data.sh) into EC2 → Launch instances → Advanced details → User data, with the scoped instance profile and networking described in the console walkthrough. After first boot, connect as ec2-user and run:
+
+```bash
+cd /opt/bedrock-app
+bash scripts/ec2-diagnostics.sh
+bash scripts/test-api.sh
+# For a later release, during an approved maintenance window:
+git pull --ff-only origin main
+bash scripts/ec2-update.sh
+```
+
+The initial pull makes the new maintenance script available on older deployments. The update script also pulls main, installs dependencies, runs tests and restarts the service. It is an in-place lab update, not a transactional deployment; no automatic rollback is provided. Back up any local changes before updating. Do not run user data again as an update mechanism.
+
+### Shell script validation
+
+```bash
+for script in scripts/*.sh; do bash -n "$script" || exit 1; done
+```
+
+The scripts use explicit Bash invocation so executable file permissions are not required. Live AWS access, EC2 execution and browser behavior must be validated in the target environment.
 
 ## AWS Management Console — complete hands-on deployment
 
