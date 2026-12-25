@@ -1,7 +1,11 @@
 """Offline tests: mock Bedrock; never incur AWS charges."""
 import unittest
 from unittest.mock import patch
-from app import app, normalize_messages
+from botocore.exceptions import ClientError
+
+# Mock client creation before importing the application, avoiding credential lookup.
+with patch("boto3.client"):
+    from app import app, normalize_messages, MAX_OUTPUT_TOKENS
 
 class AppTests(unittest.TestCase):
     def setUp(self):
@@ -25,7 +29,18 @@ class AppTests(unittest.TestCase):
         r = self.client.post("/chat", json={"messages":[{"role":"user","text":"What is VPC?"}]})
         self.assertEqual(r.status_code, 200)
         self.assertIn("virtual network", r.json["response"])
-        self.assertEqual(mock_converse.call_args.kwargs["inferenceConfig"]["maxTokens"], 512)
+        self.assertEqual(mock_converse.call_args.kwargs["inferenceConfig"]["maxTokens"], MAX_OUTPUT_TOKENS)
+
+    def test_oversized_request(self):
+        r = self.client.post("/chat", data="x" * (128 * 1024 + 1), content_type="application/json")
+        self.assertEqual(r.status_code, 413)
+
+    @patch("app.bedrock.converse")
+    def test_aws_failure(self, mock_converse):
+        mock_converse.side_effect = ClientError({"Error": {"Code": "AccessDeniedException", "Message": "denied"}}, "Converse")
+        r = self.client.post("/chat", json={"messages": [{"role": "user", "text": "Hello"}]})
+        self.assertEqual(r.status_code, 502)
+        self.assertNotIn("denied", r.json["error"])
 
 if __name__ == "__main__":
     unittest.main()
