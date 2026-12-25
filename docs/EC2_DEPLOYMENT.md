@@ -8,9 +8,10 @@ Use us-east-1 for this lab. Select a compatible model with the Bedrock model cat
 2. Name it `bedrock-ai-server` and choose Amazon Linux 2023.
 3. Choose a small instance size based on current pricing (e.g. t3.micro).
 4. Assign the EC2 role above in Advanced details → IAM instance profile.
-5. Permit SSH port 22 only from your IP or use Systems Manager Session Manager. For a restricted demo, permit TCP 5000 only from your IP.
-6. Paste [scripts/ec2-user-data.sh](../scripts/ec2-user-data.sh) into user data.
-7. Launch the instance; user data runs only on first boot by default.
+5. Select a public subnet with an internet gateway route, enable public IPv4 for this lab, and allow outbound HTTPS for package installation, GitHub and Bedrock. Ensure DNS resolution works.
+6. Permit SSH port 22 only from your IP or use Systems Manager Session Manager (requires SSM agent, appropriate instance permissions and endpoint connectivity). For a restricted demo, permit TCP 5000 only from your IP.
+7. Paste [scripts/ec2-user-data.sh](../scripts/ec2-user-data.sh) into user data.
+8. Launch the instance; user data runs only on first boot by default.
 
 ## 3. Verify
 SSH or connect through Session Manager, then run:
