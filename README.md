@@ -96,6 +96,31 @@ The interface uses native HTML, CSS and JavaScript without additional frontend d
 
 **Out of scope:** public authentication, HTTPS, persistent storage, RAG, streaming, automated infrastructure provisioning and hard spending limits.
 
+## Project screenshots — demonstration mockups
+
+These SVG illustrations reproduce the intended interface layout for documentation. They are not browser captures or evidence of successful AWS inference. Sample response and token values are illustrative.
+
+| Screen | Description |
+|---|---|
+| Dark welcome | Desktop layout and suggested prompts |
+| Light welcome | Alternative theme |
+| Chat and token usage | Sample conversation and session metadata |
+| Mobile | Compact responsive layout |
+
+### Dark mode
+![Illustrative dark welcome](docs/screenshots/01-welcome-dark.svg)
+
+### Light mode
+![Illustrative light welcome](docs/screenshots/02-welcome-light.svg)
+
+### Sample conversation and token usage
+![Illustrative chat](docs/screenshots/03-chat-and-token-usage.svg)
+
+### Mobile layout
+<img src="docs/screenshots/04-mobile-layout.svg" alt="Illustrative mobile layout" width="390">
+
+Actual AWS Console screenshots and browser captures should be collected during acceptance testing; no cloud resource state is represented by these mockups.
+
 ## Technical stack
 
 | Layer | Technology | Purpose |
