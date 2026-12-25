@@ -15,7 +15,16 @@ Install Git, Python, and AWS CLI before continuing if those commands aren't avai
 
 ## 2. Configure AWS authentication
 
-**Recommended for local use: AWS IAM Identity Center (SSO).** Run once and supply your organization's SSO start URL, region, account and role when prompted:
+**First inspect your existing AWS profiles:**
+
+```bash
+aws configure list-profiles
+printf 'AWS_PROFILE=%s\\n' "${AWS_PROFILE:-<unset>}"
+```
+
+**If a working `default` profile exists**, run `unset AWS_PROFILE` and `aws sts get-caller-identity`, then proceed to the local installation. **If another named profile exists**, export its actual name (for example, `export AWS_PROFILE=your-profile`) and verify it with `aws sts get-caller-identity`.
+
+**If your organization uses IAM Identity Center (SSO)** and you specifically want a new `bedrock-lab` profile, run the following once and supply your organization's SSO start URL, region, account and role when prompted:
 
 ```bash
 aws configure sso --profile bedrock-lab
@@ -23,7 +32,7 @@ aws sso login --profile bedrock-lab
 aws sts get-caller-identity --profile bedrock-lab
 ```
 
-If you already have working credentials, you may use your existing named profile instead. Never put credentials into source code or `.env`.
+If you do not use AWS IAM Identity Center, use an authorized alternative credential source. Do not run the SSO steps without valid organization SSO details. Never put credentials into source code or `.env`.
 
 Catalog discovery requires separate permissions such as bedrock:ListFoundationModels and bedrock:ListInferenceProfiles; the supplied inference-only policy does not grant these. Ask your administrator if needed.
 
@@ -47,7 +56,9 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 
-# Use your own authenticated profile, region, and supported model.
+# ONLY select bedrock-lab if 'aws configure list-profiles' lists it.
+# Otherwise, use an existing profile or 'unset AWS_PROFILE' for default credentials.
+aws configure list-profiles
 export AWS_PROFILE=bedrock-lab
 export AWS_REGION=us-east-1
 export BEDROCK_MODEL_ID=amazon.nova-micro-v1:0
@@ -136,6 +147,7 @@ Stop the server with **Ctrl+C**. To leave the virtual environment, run `deactiva
 | --- | --- |
 | `aws: command not found` | Install AWS CLI v2 and open a fresh terminal. |
 | `ModuleNotFoundError: flask` or `boto3` | Activate `.venv` and run `python -m pip install -r requirements.txt`. |
+| `ProfileNotFound` | The exported profile does not exist. Run `aws configure list-profiles`, choose an existing profile, configure SSO if applicable, or `unset AWS_PROFILE` for valid default credentials. |
 | `Unable to locate credentials` | Set `AWS_PROFILE` in the same terminal; use `aws sso login --profile bedrock-lab`, then `aws sts get-caller-identity`. |
 | `AccessDeniedException` | Confirm the current AWS identity, region, `bedrock:InvokeModel` permission, supported model or inference-profile ARNs, and account/organization policy. |
 | `ValidationException` for throughput | The chosen model may require an inference profile. Select an appropriate profile and update `BEDROCK_MODEL_ID` and IAM. |
@@ -145,3 +157,33 @@ Stop the server with **Ctrl+C**. To leave the virtual environment, run `deactiva
 | Edited `.env` but nothing changed | This app doesn't load `.env`; export variables in the active terminal instead. |
 
 For EC2 deployment, follow [EC2_DEPLOYMENT.md](EC2_DEPLOYMENT.md). The local Flask server is intended for development, not public exposure. Do not expose the unauthenticated chat endpoint publicly: inference can generate charges. See [security and cost](SECURITY_COST.md).
+
+
+## Missing profile quick fix (macOS/Linux)
+
+If `python app.py` fails with `botocore.exceptions.ProfileNotFound: The config profile (bedrock-lab) could not be found`, check whether the example profile exists:
+
+```bash
+aws configure list-profiles
+```
+
+To use valid **default** credentials instead:
+
+```bash
+unset AWS_PROFILE
+export AWS_REGION=us-east-1 BEDROCK_MODEL_ID=amazon.nova-micro-v1:0 MAX_OUTPUT_TOKENS=512
+aws sts get-caller-identity
+bash scripts/run-local.sh
+```
+
+Or, to create the named profile if your organization supports SSO:
+
+```bash
+aws configure sso --profile bedrock-lab
+aws sso login --profile bedrock-lab
+export AWS_PROFILE=bedrock-lab
+aws sts get-caller-identity
+bash scripts/run-local.sh
+```
+
+`scripts/run-local.sh` now checks that an explicitly selected AWS profile exists and that STS identity resolution succeeds *before* starting Flask. For more diagnostic details, see [Troubleshooting](TROUBLESHOOTING.md).
