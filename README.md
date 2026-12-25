@@ -6,9 +6,30 @@ A hands-on cloud and Generative AI project for an illustrative IT training clien
 
 ## Delivery navigation
 
+```mermaid
+flowchart TD
+  A["Client requirements"] --> B["Objectives and scope"]
+  B --> C["Technical design"]
+  C --> D["AWS and IAM setup"]
+  D --> E["Local implementation and testing"]
+  E --> F["EC2 deployment"]
+  F --> G["Security and acceptance checks"]
+  G --> H["Demonstration and handover"]
+  H --> I["Cleanup and future scope"]
+```
+
 Requirements → objectives → scope → design → implementation → testing → deployment → handover → cleanup → future scope.
 
 ## Client requirements and business scenario
+
+```mermaid
+flowchart LR
+  A["Students and technical professionals"] --> B["Technical questions"]
+  B --> C["AI learning assistant"]
+  C --> D["Explanations and follow-up answers"]
+  C --> E["Model and token usage"]
+  D --> F["Expected benefit: accessible learning support"]
+```
 
 **Illustrative client:** An IT training organization needs a cloud-based AI assistant for students and technical professionals learning AWS, Azure, DevOps, Linux and programming. This is a hypothetical training scenario, not a commissioned client engagement.
 
@@ -68,6 +89,10 @@ Requirements → objectives → scope → design → implementation → testing 
 
 ## Architecture
 
+The following diagrams describe the source implementation and proposed restricted EC2 lab, not a verified live deployment.
+
+### Logical system architecture
+
 ```mermaid
 flowchart LR
   subgraph Client["Client"]
@@ -86,7 +111,7 @@ flowchart LR
   SDK <-->|HTTPS signed request| B
 ```
 
-### Chat request and response flow
+### End-to-end chat request and response
 
 ```mermaid
 sequenceDiagram
@@ -126,7 +151,45 @@ sequenceDiagram
   end
 ```
 
-See [complete architecture documentation](docs/ARCHITECTURE.md) for local and EC2 deployment, IAM, validation, error handling and configuration.
+### Application decision and error flow
+
+```mermaid
+flowchart TD
+  A["User submits prompt"] --> B["Trim prompt and include last 10 history messages"]
+  B --> C["POST /chat"]
+  C --> D{"Body exceeds 128 KiB?"}
+  D -->|Yes| E["HTTP 413"]
+  D -->|No| F{"Valid JSON and message sequence?"}
+  F -->|No| G["HTTP 400"]
+  F -->|Yes| H["Normalize roles and text"]
+  H --> I["Call Converse with system prompt"]
+  I --> J{"SDK call succeeds?"}
+  J -->|No| K["Log exception and return HTTP 502"]
+  J -->|Yes| L["Extract text usage and stop reason"]
+  L --> M["HTTP 200 JSON"]
+  M --> N["Render answer and update browser history"]
+  E --> O["Display error"]
+  G --> O
+  K --> O
+  N --> P["Enable input for next prompt"]
+  O --> P
+```
+
+### IAM authentication and authorization
+
+```mermaid
+flowchart LR
+  A["Local AWS SSO profile"] --> C["Boto3 credential provider chain"]
+  B["EC2 instance profile"] --> C
+  C --> D["Temporary AWS credentials"]
+  D --> E["SigV4 signed Converse request"]
+  E --> F{"AWS authorization"}
+  P["IAM policy and applicable organization restrictions"] -.-> F
+  F -->|Allowed| G["Model inference"]
+  F -->|Denied| H["AccessDeniedException"]
+```
+
+The local SSO profile and EC2 instance role are alternative credential sources. The browser never receives AWS credentials. See [detailed architecture and configuration](docs/ARCHITECTURE.md).
 
 ## Project structure
 ```text
@@ -171,6 +234,18 @@ Detailed procedures: [Local setup](docs/LOCAL_SETUP.md), [Architecture](docs/ARC
 
 ### Step 1 — Prepare AWS and verify model access
 
+```mermaid
+flowchart TD
+  A["Configure approved AWS profile"] --> B["Verify AWS identity"]
+  B --> C["Select region and supported model"]
+  C --> D["Check scoped InvokeModel permission"]
+  D --> E["Test Converse from CLI"]
+  E --> F{"Inference successful?"}
+  F -->|Yes| G["Continue to local setup"]
+  F -->|No| H["Check credentials model and policies"]
+  H --> D
+```
+
 Follow [local setup](docs/LOCAL_SETUP.md) for prerequisites and SSO. The following example assumes an authorized profile named bedrock-lab.
 
 ```bash
@@ -187,6 +262,21 @@ Catalog discovery requires separate read permissions. The supplied [IAM policy](
 
 ### Step 2 — Install and run locally
 
+```mermaid
+flowchart LR
+  subgraph Laptop["Developer machine - macOS Linux Windows"]
+    W["Browser"] <-->|HTTP localhost 5000| F["Flask development server"]
+    F <--> S["Boto3 SDK"]
+    P["AWS CLI SSO profile"] -. temporary credentials .-> S
+    E["Environment variables"] -. region model token limit .-> F
+    F --> L["Terminal logs"]
+  end
+  S <-->|Signed HTTPS 443| B["Amazon Bedrock Runtime"]
+  B <--> M["Selected foundation model"]
+```
+
+The Flask development server listens on localhost only; outbound inference uses signed HTTPS.
+
 ```bash
 git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git
 cd aws-bedrock-ai-chatbot
@@ -202,6 +292,20 @@ Open http://127.0.0.1:5000/. For Windows PowerShell and repeat runs, see [local 
 
 ### Step 3 — Test locally before deploying
 
+```mermaid
+flowchart TD
+  A["Install dependencies"] --> B["Run mocked unit tests"]
+  B --> C{"Tests pass?"}
+  C -->|No| D["Fix issue and rerun"]
+  D --> B
+  C -->|Yes| E["Start Flask and check health"]
+  E --> F["Test live chat and follow-up"]
+  F --> G{"Acceptance checks pass?"}
+  G -->|No| H["Inspect logs and configuration"]
+  H --> E
+  G -->|Yes| I["Proceed to EC2 lab"]
+```
+
 In a second terminal with the virtual environment active:
 
 ```bash
@@ -216,9 +320,63 @@ Mocked tests do not invoke AWS. The health endpoint checks Flask only; the chat 
 
 ### Step 4 — Deploy on EC2
 
+```mermaid
+flowchart TB
+  U["Browser - approved client IP"]
+  subgraph Region["AWS Region - us-east-1 example"]
+    subgraph VPC["VPC"]
+      IGW["Internet gateway"]
+      subgraph Subnet["Public subnet - lab example"]
+        SG["Security group - TCP 5000 from approved IP"]
+        subgraph EC2["EC2 - Amazon Linux 2023"]
+          G["Gunicorn - two workers"]
+          F["Flask app"]
+          S["Boto3 SDK"]
+          J["systemd journal"]
+          G <--> F
+          F <--> S
+          F --> J
+        end
+      end
+    end
+    I["EC2 instance profile and IAM role"] -. temporary credentials .-> S
+    B["Regional Bedrock Runtime endpoint"] <--> M["Nova Micro or configured model"]
+  end
+  U <-->|HTTP 5000 - lab only| IGW
+  IGW <--> SG
+  SG <--> G
+  S <-->|Outbound HTTPS via internet gateway| IGW
+  IGW <-->|HTTPS 443| B
+```
+
+The lab uses a public IPv4 address, internet gateway route, restricted inbound TCP 5000 and outbound HTTPS. Bedrock is outside the customer VPC. No public production access is recommended.
+
+```mermaid
+flowchart TD
+  A["Create EC2 role and scoped policy"] --> B["Configure VPC subnet and security group"]
+  B --> C["Launch Amazon Linux 2023 with user data"]
+  C --> D["Install Python Git and dependencies"]
+  D --> E["Clone repository and create virtual environment"]
+  E --> F["Enable Gunicorn systemd service"]
+  F --> G["Check cloud-init and service logs"]
+  G --> H["Verify health and live chat"]
+```
+
 Follow [EC2 deployment](docs/EC2_DEPLOYMENT.md). Create the scoped instance role, configure networking, launch Amazon Linux 2023 using [user data](scripts/ec2-user-data.sh), then verify service status and chat. Do not expose the unauthenticated application to the public internet.
 
 ### Step 5 — Operational review
+
+```mermaid
+flowchart LR
+  A["Chat request"] --> B["Input validation and output token cap"]
+  B --> C["Bedrock inference"]
+  C --> D["Token usage returned to UI"]
+  C --> E["AWS billing records"]
+  E --> F["Review costs and optional budget alerts"]
+  B --> G["Application logs on failure"]
+```
+
+Budget alerts are optional configuration, not an implemented hard spending limit.
 
 Use [troubleshooting](docs/TROUBLESHOOTING.md) and [security and cost controls](docs/SECURITY_COST.md). Record actual results, review token usage and AWS charges.
 
@@ -241,6 +399,17 @@ Deliverables: source code, architecture diagrams, local and EC2 setup guides, IA
 
 ## Client demonstration and handover
 
+```mermaid
+flowchart TD
+  A["Demonstrate architecture and chatbot"] --> B["Collect test and deployment evidence"]
+  B --> C{"Agreed acceptance criteria met?"}
+  C -->|No| D["Record issues and remediate"]
+  D --> B
+  C -->|Yes| E["Share source guides and limitations"]
+  E --> F["Request client acceptance"]
+  F --> G["Handover or terminate lab resources"]
+```
+
 Demonstrate the architecture, local UI, a technical question and follow-up, token usage, reset, invalid input, offline test results and restricted EC2 access. Record each acceptance criterion as Pass, Fail or Not run, with evidence and any outstanding issue. Share the repository revision, setup guides, IAM policy, deployment script, operating instructions and known limitations. Obtain client approval only after agreed criteria are verified; no approval is implied by this sample.
 
 ## Cleanup
@@ -248,6 +417,24 @@ Demonstrate the architecture, local UI, a technical question and follow-up, toke
 After demonstration, terminate lab-only EC2 resources, check EBS and public IP charges, remove unused lab IAM artifacts and review billing. Do not remove unrelated resources. See [cleanup guidance](docs/SECURITY_COST.md).
 
 ## Future scope
+
+**Proposed target architecture — not implemented.**
+
+```mermaid
+flowchart LR
+  U["Authenticated user"] --> A["HTTPS ingress - ALB ACM and WAF"]
+  I["Cognito"] -. authentication .-> A
+  A --> F["Private application tier"]
+  F --> B["Bedrock Runtime"]
+  F --> K["Bedrock Knowledge Bases"]
+  S["Approved S3 documents"] --> K
+  K --> F
+  F --> D["DynamoDB chat history"]
+  F --> G["CloudWatch monitoring"]
+  B -. optional .-> R["Bedrock Guardrails"]
+  F -. optional .-> T["AgentCore approved tools"]
+  P["GitHub Actions and IaC"] -. deployment .-> F
+```
 
 The following enhancements are proposed, not implemented in the current starter.
 
