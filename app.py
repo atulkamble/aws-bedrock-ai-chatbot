@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Atul Kamble. Non-commercial educational use only.
+# See LICENSE for permissions, restrictions and third-party rights.
 """Amazon Bedrock AI Assistant — Flask training application."""
 import logging
 import os
