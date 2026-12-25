@@ -45,21 +45,25 @@ flowchart LR
     └── ROADMAP.md
 ```
 
-## Quick start (macOS/Linux)
+## Run the application (macOS / Linux / Windows)
+
+**Full, tested-against-source instructions:** [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) covers Git, Python virtual environments, AWS SSO profiles, Bedrock model selection, macOS/Linux and Windows PowerShell, chat/health checks, offline tests and troubleshooting.
+
+**Quick start: macOS/Linux** (after setting up AWS CLI SSO profile `bedrock-lab` and verifying Bedrock model access):
+
 ```bash
 git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git
 cd aws-bedrock-ai-chatbot
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-aws sts get-caller-identity
+export AWS_PROFILE=bedrock-lab
 export AWS_REGION=us-east-1
 export BEDROCK_MODEL_ID=amazon.nova-micro-v1:0
 python app.py
 ```
-Open **http://127.0.0.1:5000**.
 
-**Windows users:** Follow [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) for PowerShell commands.
+Open **http://127.0.0.1:5000/**. Check `http://127.0.0.1:5000/health`; successful AI responses additionally require valid AWS credentials and Bedrock invoke permission. **The current app does not automatically load `.env`**, so set the environment variables in the terminal. Replace the model ID if a different supported model or inference profile is required. See the linked guide for Windows instructions.
 
 ## Verify Amazon Bedrock access
 ```bash
