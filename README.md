@@ -1,5 +1,7 @@
 # Amazon Bedrock AI Chatbot
 
+**Project author:** [Atul Kamble](https://atulkamble.com/) · [LinkedIn](https://www.linkedin.com/in/atuljkamble/) · [GitHub](https://github.com/atulkamble)
+
 A hands-on cloud and Generative AI project for an illustrative IT training client. Python Flask, Amazon Bedrock Converse and an optional Amazon EC2 deployment.
 
 > Delivery status: source and deployment instructions provided; live AWS deployment and client acceptance remain unverified. This is a restricted training lab, not a production service.
@@ -923,6 +925,14 @@ This project demonstrates the design and source implementation of a cloud-native
 
 Source and documentation reviewed. Live AWS inference, EC2 deployment and actual client acceptance are not verified. Record test execution evidence before marking the project delivered.
 
-## Maintainer
+## Maintainer and professional links
 
-[Atul Kamble](https://github.com/atulkamble)
+**Atul Kamble** — Cloud Solutions Architect and Trainer
+
+| Platform | Link |
+|---|---|
+| Website | [atulkamble.com](https://atulkamble.com/) |
+| LinkedIn | [linkedin.com/in/atuljkamble](https://www.linkedin.com/in/atuljkamble/) |
+| GitHub | [github.com/atulkamble](https://github.com/atulkamble) |
+
+Connect for cloud architecture, AWS, DevOps and generative AI projects.
