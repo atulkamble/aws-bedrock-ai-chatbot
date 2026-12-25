@@ -719,6 +719,77 @@ If chat fails, inspect the service logs, role attachment, model availability and
 
 The console creates the infrastructure; the included shell user data installs the application automatically. No local AWS CLI is required for this EC2 walkthrough, although instance-terminal commands are used for diagnostics. No resources are created merely by following this documentation in GitHub.
 
+## Project costing and budget management
+
+Planning estimate dated 25 December 2026, USD, us-east-1, Linux on-demand, no credits or discounts assumed. INR examples use a **planning exchange rate of ₹90/USD**, not a live FX quote. Taxes, exchange fees, labor, existing laptop/internet and unrelated account resources are excluded. Verify rates in AWS Pricing Calculator before launch.
+
+### AWS unit costs
+
+| Resource | Assumed rate | Billing basis |
+|---|---:|---|
+| EC2 t3.micro | $0.0104 | Running hour |
+| EBS gp3, baseline performance | $0.08 | GB-month |
+| Public IPv4 | $0.005 | Address-hour |
+| Nova Micro input | $0.035 | Million tokens |
+| Nova Micro output | $0.14 | Million tokens |
+| IAM, VPC, subnet, route table, security group, internet gateway | $0 direct resource charge | Other usage may be billed |
+| GitHub public repository and open-source stack | $0 assumed | No paid add-ons |
+
+### Workload assumptions and scenarios
+
+Assume 1,000 input tokens per request including system prompt and recent history, and 300 output tokens on average. The configured output cap is 512, not a guaranteed average. Model cost per request = (1,000 × 0.035 + 300 × 0.14) / 1,000,000 = $0.000077. EC2 uses an 8 GB gp3 root volume; monthly estimate uses 730 hours. Short lab assumes volume and public IP are released after four hours; actual EBS proration follows billing month length.
+
+| Cost item | Local: 1,000 requests | 4-hour lab: 100 requests | Monthly: 80 running hours, 1,000 requests | Monthly: 730 hours, 10,000 requests |
+|---|---:|---:|---:|---:|
+| EC2 | $0 | $0.0416 | $0.832 | $7.592 |
+| EBS | $0 | $0.0035 | $0.64 | $0.64 |
+| Public IPv4 | $0 | $0.0200 | $0.40 | $3.65 |
+| Bedrock | $0.077 | $0.0077 | $0.077 | $0.77 |
+| **Estimated subtotal** | **$0.08** | **$0.07** | **$1.95** | **$12.65** |
+| Approximate INR (unrounded subtotal) | ₹7 | ₹7 | ₹175 | ₹1,139 |
+| Suggested monthly account budget for isolated lab | $1 | $1 | $5 | $20 |
+
+For the 80-hour scenario, EBS remains provisioned all month and the automatically assigned public IPv4 is released when stopped; retained Elastic IPs may still be billed. Subtotals exclude data transfer, excess T3 CPU credits, snapshots, extra storage performance, optional logging, taxes and budget add-ons. The four-hour estimate is not a minimum invoice or free-tier guarantee. A t3.micro is a training example, not a validated capacity recommendation.
+
+### Token usage sensitivity
+
+| Requests | Input tokens | Output tokens | Estimated model cost |
+|---:|---:|---:|---:|
+| 100 | 100,000 | 30,000 | $0.0077 |
+| 1,000 | 1,000,000 | 300,000 | $0.077 |
+| 10,000 | 10,000,000 | 3,000,000 | $0.77 |
+| 100,000 | 100,000,000 | 30,000,000 | $7.70 |
+
+### AWS Console budget configuration
+
+1. Open Billing and Cost Management → Budgets → Create budget.
+2. Choose Customize (advanced) → Cost budget, monthly recurring.
+3. Name it bedrock-ai-lab-monthly and choose $5 for scheduled labs or $20 for always-on demos. Review scope and cost filters; an account-wide budget includes unrelated resources.
+4. Configure actual spend alerts at 50%, 80% and 100%, and forecasted spend at 100% if available. Enter your own email address.
+5. Review and create. Verify alert recipients and review Cost Explorer by service and region. Billing data and alerts can be delayed.
+6. Budget alerts do not stop resources or cap charges. Review AWS Budgets pricing before enabling optional budget actions.
+
+```mermaid
+flowchart LR
+ A["EC2 hours and storage"] --> D["AWS billing"]
+ B["Public IPv4 hours"] --> D
+ C["Bedrock input and output tokens"] --> D
+ D --> E["Cost Explorer and AWS Budgets"]
+ E --> F["50%, 80%, 100% alerts"]
+ F --> G["Operator reviews usage and stops or terminates lab"]
+```
+
+### Cost optimization and project budget scope
+
+- Prefer local execution for development; use EC2 only for cloud demonstrations.
+- Keep the low-cost model and explicit output cap; shorten conversation context if usage grows.
+- Stop EC2 between sessions, or terminate disposable instances and verify root volume deletion. Check retained volumes, snapshots and Elastic IPs.
+- Avoid NAT gateways, load balancers, databases, provisioned throughput and paid logging for this restricted lab. Future production architecture requires a separate estimate.
+- Track actual input/output token counts, instance hours and invoice line items; reconcile estimates after the practical.
+- Development and training labor are not included. A client quotation should separately budget implementation hours × agreed rate, testing, handover, support and applicable taxes.
+
+Pricing references: [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/), [AWS Nova cost example](https://aws.amazon.com/tw/blogs/machine-learning/effective-cost-optimization-strategies-for-amazon-bedrock/), [Nova Micro rate reference](https://compute.info/seller/aws/nova-micro/), [EC2 on-demand pricing](https://aws.amazon.com/ec2/pricing/on-demand/), [EC2 rate reference](https://instances.usage.ai/aws/ec2/t3.micro/), [EBS pricing](https://aws.amazon.com/ebs/pricing/), [VPC pricing](https://aws.amazon.com/vpc/pricing/), [AWS Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/), [AWS Pricing Calculator](https://calculator.aws/).
+
 ## Acceptance criteria and expected deliverables
 
 | Test | Expected result | Evidence to collect |
