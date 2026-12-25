@@ -1,76 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Amazon Bedrock AI Assistant</title>
-  <style>
-    :root {font-family:Inter,system-ui,-apple-system,sans-serif;color-scheme:dark}
-    * {box-sizing:border-box}
-    body {margin:0;background:#09111f;color:#e5edf7}
-    .wrap {max-width:920px;margin:auto;padding:24px}
-    header {display:flex;align-items:center;justify-content:space-between;gap:16px}
-    h1 {font-size:clamp(23px,4vw,33px);margin:12px 0}
-    .sub {color:#a4b5cc;font-size:14px;margin:0 0 18px}
-    .chat {height:min(65vh,650px);min-height:360px;overflow:auto;padding:20px;background:#111f33;border:1px solid #304159;border-radius:16px}
-    .bubble {padding:13px 16px;margin:13px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;border-radius:12px;max-width:86%}
-    .user {background:#155aa2;margin-left:auto}
-    .assistant {background:#273951}
-    form {display:flex;gap:10px;margin-top:15px}
-    input {flex:1;min-width:0;background:#172a43;border:1px solid #42536b;color:white;border-radius:12px;padding:14px;font:inherit}
-    button {background:#59c5f9;color:#071320;border:0;border-radius:11px;padding:12px 16px;font-weight:700;cursor:pointer}
-    button:disabled {opacity:.55;cursor:wait}
-    footer {color:#9caec4;margin-top:12px;font-size:12px}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedrock AI | Cloud Learning Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1019;--panel:#131a27;--surface:#1b2535;--text:#eef3fc;--muted:#a4b2c8;--line:#303c50;--accent:#9ed9ff;--ink:#102239;--user:#203e61;--danger:#ffb4ab;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f9fc;--panel:#fff;--surface:#edf2f8;--text:#182437;--muted:#52647c;--line:#d5deea;--accent:#195ca0;--ink:#fff;--user:#dcecff;--danger:#a52626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}button,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);height:100vh;height:100dvh}.sidebar{background:var(--panel);border-right:1px solid var(--line);padding:24px 18px;display:flex;flex-direction:column;gap:24px}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:var(--accent);color:var(--ink);display:grid;place-items:center;font-size:23px;font-weight:800}.brand strong{display:block;font-size:18px}.muted,small{color:var(--muted)}small{font-size:12px}.primary,.secondary,.suggestion,.copy{border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface);color:var(--text);text-align:left}.primary{background:var(--accent);color:var(--ink);border:0;font-weight:700;text-align:center}.sidebar h2{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:0 0 12px}.detail{display:grid;gap:12px;font-size:13px}.detail strong{display:block;overflow-wrap:anywhere;margin-top:3px}.sidefoot{margin-top:auto;font-size:12px;line-height:1.6;color:var(--muted)}.workspace{display:flex;flex-direction:column;min-height:0;min-width:0}.top{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--line);gap:12px}.top strong{font-size:14px}.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:5px 10px;display:inline-block;margin-left:8px}.actions{display:flex;gap:8px}.mobile-reset{display:none}.chat{flex:1;overflow:auto;min-height:0;padding:28px max(24px,calc((100% - 820px)/2));scroll-behavior:smooth}.welcome{max-width:740px;margin:clamp(20px,8vh,90px) auto}.eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.welcome h1{font-size:clamp(30px,5vw,52px);letter-spacing:-2px;line-height:1.1;margin:14px 0}.welcome p{color:var(--muted);line-height:1.65}.suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}.suggestion{padding:18px;line-height:1.5}.suggestion:hover,.secondary:hover,.copy:hover{border-color:var(--accent)}.suggestion strong{display:block;margin-bottom:5px}.message{display:flex;gap:12px;margin:0 0 24px;align-items:flex-start}.avatar{width:32px;height:32px;flex:none;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:700}.message.user{flex-direction:row-reverse}.message.user .body{background:var(--user);padding:14px 18px;border-radius:16px 4px 16px 16px;max-width:85%}.body{min-width:0;max-width:90%}.who{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:7px}.answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px}.copy{font-size:11px;padding:5px 10px;margin-top:10px}.error .answer{color:var(--danger)}.composer{padding:12px max(24px,calc((100% - 820px)/2)) 18px;background:var(--bg)}form{display:flex;align-items:flex-end;gap:10px;padding:10px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}textarea{flex:1;min-width:0;resize:none;background:transparent;color:var(--text);border:0;padding:9px;line-height:1.5;max-height:180px;min-height:44px}textarea:focus{outline:none}form:focus-within{border-color:var(--accent)}#send{min-width:80px}.meta{display:flex;justify-content:space-between;gap:10px;margin:10px 2px 0;font-size:11px;color:var(--muted);flex-wrap:wrap}.notice{font-size:11px;text-align:center;color:var(--muted);margin:9px 0 0}.loading{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}@media(max-width:720px){.shell{grid-template-columns:1fr}.sidebar{display:none}.mobile-reset{display:block}.top{padding:12px 14px}.tag{display:none}.chat{padding:20px 15px}.composer{padding:8px 12px 12px}.suggestions{grid-template-columns:1fr}.welcome{margin:20px auto}.welcome h1{letter-spacing:-1px}.secondary{padding:8px 10px}}
+</style>
 </head>
 <body>
-  <main class="wrap">
-    <header><h1>☁️ Bedrock AI Assistant</h1><button id="reset" type="button">New chat</button></header>
-    <p class="sub">Generative AI using Amazon Bedrock · Python Flask · AWS</p>
-    <section class="chat" id="chat" aria-live="polite" aria-label="Chat messages"></section>
-    <form id="form"><input id="prompt" maxlength="8000" autocomplete="off" aria-label="Message" placeholder="Ask about AWS, DevOps, Linux, Python..." required><button id="send">Send</button></form>
-    <footer id="status">Demo application • Check AWS charges before use</footer>
-  </main>
-  <script>
-    const chat = document.querySelector("#chat");
-    const input = document.querySelector("#prompt");
-    const send = document.querySelector("#send");
-    const reset = document.querySelector("#reset");
-    const status = document.querySelector("#status");
-    let history = [];
-    function bubble(role, text) {
-      const node = document.createElement("div");
-      node.className = "bubble " + role;
-      node.textContent = text; // Never inject untrusted model output as HTML.
-      chat.appendChild(node);
-      chat.scrollTop = chat.scrollHeight;
-    }
-    function welcome() { bubble("assistant", "Hello! Ask me a question about cloud computing or programming."); }
-    reset.addEventListener("click", () => { history = []; chat.replaceChildren(); status.textContent = "New conversation"; welcome(); });
-    document.querySelector("#form").addEventListener("submit", async e => {
-      e.preventDefault();
-      if (send.disabled) return;
-      const text = input.value.trim();
-      if (!text) return;
-      const messages = [...history.slice(-10), {role:"user", text}];
-      bubble("user", text);
-      input.value = "";
-      send.disabled = true;
-      reset.disabled = true;
-      send.textContent = "Thinking...";
-      try {
-        const response = await fetch("/chat", {
-          method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({messages})
-        });
-        const result = await response.json();
-        if (!response.ok) throw Error(result.error || "Unexpected response");
-        bubble("assistant", result.response || "(No text returned)");
-        history = [...messages, {role:"assistant",text:result.response || "(No text returned)"}];
-        status.textContent = "Model: " + result.model + " | Tokens: " + (result.usage.totalTokens ?? "n/a");
-      } catch (err) { bubble("assistant", "Request failed: " + err.message); }
-      finally { send.disabled = false; reset.disabled = false; send.textContent = "Send"; input.focus(); }
-    });
-    welcome();
-  </script>
+<div class="shell">
+<aside class="sidebar">
+<div class="brand"><div class="logo" aria-hidden="true">B</div><div><strong>Bedrock AI</strong><small>Cloud learning studio</small></div></div>
+<button class="primary" id="reset" type="button">＋ New conversation</button>
+<div><h2>Session details</h2><div class="detail"><div><small>Provider</small><strong>Amazon Bedrock</strong></div><div><small>Last response model</small><strong id="model">Not yet invoked</strong></div><div><small>Last response tokens</small><strong id="tokens">—</strong></div><div><small>Context</small><strong>Recent 5 completed turns</strong></div></div></div>
+<div class="sidefoot">Training environment<br>Python · Flask · AWS<br>History is stored in this page only.</div>
+</aside>
+<main class="workspace">
+<header class="top"><div><strong>AI Assistant</strong><span class="tag">Training lab</span></div><div class="actions"><button class="secondary mobile-reset" id="mobileReset" type="button">New chat</button><button class="secondary" id="theme" type="button" aria-label="Switch color theme">Light mode</button></div></header>
+<section class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation"></section>
+<div class="composer"><form id="form"><textarea id="prompt" maxlength="8000" rows="1" aria-label="Message" placeholder="Ask anything about cloud computing…" required></textarea><button class="primary" id="send" type="submit">Send ↑</button></form><div class="meta"><span id="status" role="status">Ready to chat</span><span><span id="count">0</span>/8000 · Enter to send</span></div><p class="notice">AI can make mistakes. Verify important answers. Requests may incur AWS charges. Do not share secrets.</p></div>
+</main></div>
+<template id="welcome"><div class="welcome"><div class="eyebrow">Your cloud learning companion</div><h1>What would you like<br>to explore today?</h1><p>Learn cloud architecture, troubleshoot infrastructure, and explore DevOps with a generative AI assistant powered by Amazon Bedrock.</p><div class="suggestions"><button class="suggestion" data-prompt="Explain AWS VPC architecture with a practical example."><strong>Cloud architecture</strong><small>Explore AWS VPC fundamentals</small></button><button class="suggestion" data-prompt="Explain a CI/CD pipeline for a containerized application."><strong>DevOps workflows</strong><small>Design a practical CI/CD pipeline</small></button><button class="suggestion" data-prompt="How do I troubleshoot a Linux service that fails to start?"><strong>Linux troubleshooting</strong><small>Diagnose a failing service</small></button><button class="suggestion" data-prompt="Explain how Amazon Bedrock works and how to use its Converse API."><strong>Generative AI</strong><small>Understand Amazon Bedrock</small></button></div></div></template>
+<script>
+const $=id=>document.getElementById(id);
+const chat=$("chat"),input=$("prompt"),send=$("send"),reset=$("reset"),mobileReset=$("mobileReset"),status=$("status");
+let history=[],busy=false;
+function resize(){input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px";$("count").textContent=input.value.length}
+function welcome(){chat.replaceChildren($("welcome").content.cloneNode(true))}
+function scroll(){chat.scrollTop=chat.scrollHeight}
+function bubble(role,text,kind=""){
+ const node=document.createElement("article");node.className="message "+role+" "+kind;
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"You":"B";avatar.setAttribute("aria-hidden","true");
+ const body=document.createElement("div");body.className="body";
+ const who=document.createElement("div");who.className="who";who.textContent=role==="user"?"You":"Bedrock AI";
+ const answer=document.createElement("div");answer.className="answer";answer.textContent=text;
+ body.append(who,answer);node.append(avatar,body);
+ if(role==="assistant"&&!kind){const copy=document.createElement("button");copy.type="button";copy.className="copy";copy.textContent="Copy response";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(text);copy.textContent="Copied"}catch{copy.textContent="Select text to copy"}});body.append(copy)}
+ chat.append(node);scroll();return node
+}
+function newChat(){if(busy)return;history=[];input.value="";resize();$("model").textContent="Not yet invoked";$("tokens").textContent="—";status.textContent="New conversation";welcome();input.focus()}
+reset.addEventListener("click",newChat);mobileReset.addEventListener("click",newChat);
+$("theme").addEventListener("click",()=>{const light=document.documentElement.dataset.theme!=="light";document.documentElement.dataset.theme=light?"light":"dark";$("theme").textContent=light?"Dark mode":"Light mode"});
+chat.addEventListener("click",e=>{const b=e.target.closest("[data-prompt]");if(b&&!busy){input.value=b.dataset.prompt;resize();input.focus()}});
+input.addEventListener("input",resize);input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("form").requestSubmit()}});
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;const text=input.value.trim();if(!text)return;
+ const messages=[...history.slice(-10),{role:"user",text}];chat.querySelector(".welcome")?.remove();bubble("user",text);input.value="";resize();
+ busy=true;send.disabled=reset.disabled=mobileReset.disabled=true;input.disabled=true;send.textContent="Wait…";status.textContent="Generating response…";
+ const pending=bubble("assistant","Thinking…","loading");
+ try{
+ const response=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages})});
+ const result=await response.json();if(!response.ok)throw Error(result.error||"Unexpected response");
+ const answer=result.response||"(No text returned)";pending.remove();bubble("assistant",answer);
+ history=[...messages,{role:"assistant",text:answer}];$("model").textContent=result.model||"Unknown";$("tokens").textContent=result.usage?.totalTokens??"n/a";status.textContent="Response complete · "+(result.usage?.totalTokens??"n/a")+" tokens";
+ }catch(err){pending.remove();bubble("assistant","Request failed: "+err.message,"error");input.value=text;status.textContent="Request failed · you can retry"}
+ finally{busy=false;send.disabled=reset.disabled=mobileReset.disabled=input.disabled=false;send.textContent="Send ↑";resize();input.focus()}
+});welcome();resize();
+</script>
 </body>
 </html>
