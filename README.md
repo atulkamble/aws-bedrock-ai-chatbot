@@ -983,3 +983,43 @@ docker run --rm -p 127.0.0.1:5000:5000 \
 
 The non-root container must have read access to the mounted profile files. SSO cache paths and permissions may require a dedicated credential mount or temporary session credentials; never bake credentials into images. On EC2 use a suitable instance role and container credential configuration instead. Images are built for the hosted runner architecture (amd64); Apple Silicon may need `--platform linux/amd64` or a native local build. See [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/atulkamble/aws-bedrock-ai-chatbot/releases).
 
+## Final step — Delete AWS lab resources (cost cleanup)
+
+After the demonstration, use the [project-specific deletion script](scripts/delete-aws-resources.sh) to terminate the named EC2 lab instance and attempt to delete its dedicated security group. This is **not** a generic account cleanup script. It checks the AWS account, selected region, EC2 instance ID, VPC ID, `Name=bedrock-ai-server` tag and, when present, `BedrockEC2Role` before making changes. It **never deletes** a VPC, subnet, KMS key, account budget, EBS snapshots or unrelated cloud resources.
+
+**Prerequisites:** AWS CLI v2, an approved AWS CLI profile with EC2 read/terminate and security-group permissions, and the exact lab instance ID and VPC ID from EC2 Console. For optional IAM cleanup, also grant appropriately scoped IAM read/delete permissions. Do not run against shared infrastructure.
+
+| Step | Command/action | Outcome |
+|---|---|---|
+| 1. Confirm the AWS identity | `aws sts get-caller-identity` | Verify account |
+| 2. Find the instance and VPC IDs | EC2 → Instances → bedrock-ai-server → Details | Confirm exact IDs |
+| 3. Preview | `bash scripts/delete-aws-resources.sh --instance-id i-EXAMPLE --vpc-id vpc-EXAMPLE --profile bedrock-lab` | Read-only checks, no deletion |
+| 4. Delete project EC2 resources | Same command with `--apply` | Requires typed confirmation; terminates EC2, attempts lab security-group deletion |
+| 5. Optional: also delete IAM | Add `--remove-iam --apply` | Separate IAM confirmation and dependency checks |
+| 6. Verify billing and leftovers | EC2 Volumes, Elastic IPs, Snapshots; IAM; Billing/Cost Explorer | Check retained resources and charges |
+
+Replace `i-EXAMPLE` and `vpc-EXAMPLE` with real IDs:
+
+```bash
+git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git
+cd aws-bedrock-ai-chatbot
+
+# Safe read-only preview first
+bash scripts/delete-aws-resources.sh \
+  --instance-id i-0123456789abcdef0 \
+  --vpc-id vpc-0123456789abcdef0 \
+  --region us-east-1 --profile bedrock-lab
+
+# Run only after checking the preview (will ask for confirmation)
+bash scripts/delete-aws-resources.sh \
+  --instance-id i-0123456789abcdef0 \
+  --vpc-id vpc-0123456789abcdef0 \
+  --region us-east-1 --profile bedrock-lab --apply
+
+# OPTIONAL instead of the previous --apply invocation:
+# Add --remove-iam when the role and policy are dedicated to this lab.
+```
+
+**Important:** EC2 termination can delete volumes with `DeleteOnTermination=true`, causing irreversible data loss. The script does not find/delete every potentially billable resource, does not undo Bedrock model usage charges, and does not remove the GitHub repository or container package. IAM cleanup is optional; if the IAM role or policy is shared, do not enable it. Resource naming and roles are based on this README's AWS Console deployment walkthrough; installations that use different names or Terraform/CloudFormation require their own teardown steps. If the instance is already terminated, use the console to inspect leftovers rather than bypassing checks.
+
+**Maintainer:** [Atul Kamble](https://atulkamble.com/) · [LinkedIn](https://www.linkedin.com/in/atuljkamble/) · [GitHub](https://github.com/atulkamble)
