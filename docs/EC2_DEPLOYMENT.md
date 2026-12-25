@@ -29,3 +29,7 @@ Put the application behind HTTPS via an Application Load Balancer and ACM certif
 
 ## 5. Cleanup
 Terminate the instance, verify EBS volumes are removed, release unattached Elastic IPs, and delete temporary IAM artifacts. Review AWS Billing/Cost Explorer. **Never delete unrelated resources.**
+
+## Full AWS Console walkthrough
+
+See [AWS Management Console — complete hands-on deployment](../README.md#aws-management-console--complete-hands-on-deployment) for click-by-click Bedrock, IAM, VPC, EC2, validation and cleanup instructions, including copy-ready policy and user data.
