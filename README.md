@@ -946,3 +946,40 @@ Connect for cloud architecture, AWS, DevOps and generative AI projects.
 This source-available project is licensed under the [Non-Commercial Educational Use License](LICENSE), not an OSI-approved open-source license. Personal learning and private non-commercial modifications are permitted; resale, paid training, commercial deployment, client work and unauthorized redistribution are prohibited unless separately authorized in writing. GitHub viewing and forking rights, applicable legal exceptions and third-party licenses remain unaffected.
 
 For commercial licensing, contact the maintainer through [atulkamble.com](https://atulkamble.com/) or [LinkedIn](https://www.linkedin.com/in/atuljkamble/).
+
+## Container package and releases
+
+The planned initial version is v1.0.0. The tag-triggered [release workflow](.github/workflows/release.yml) runs unit tests and shell syntax checks, builds a Docker image, checks its health endpoint, pushes to GHCR and creates a GitHub release. Live inference is not tested by this workflow.
+
+Maintainer publication (authenticated GitHub CLI):
+
+```bash
+gh release view v1.0.0 --repo atulkamble/aws-bedrock-ai-chatbot
+# If the version does not already exist:
+git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git
+cd aws-bedrock-ai-chatbot
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Monitor [Actions](https://github.com/atulkamble/aws-bedrock-ai-chatbot/actions). After success, review package visibility in GitHub Packages; new packages may be private. The project license remains applicable.
+
+```bash
+docker pull ghcr.io/atulkamble/aws-bedrock-ai-chatbot:v1.0.0
+# Local build alternative:
+docker build -t bedrock-ai-chatbot:local .
+```
+
+To run locally with an existing AWS CLI profile (authenticate first; use a dedicated least-privilege profile):
+
+```bash
+docker run --rm -p 127.0.0.1:5000:5000 \
+  -e AWS_PROFILE=bedrock-lab -e AWS_REGION=us-east-1 \
+  -e AWS_CONFIG_FILE=/aws/config -e AWS_SHARED_CREDENTIALS_FILE=/aws/credentials \
+  -e AWS_EC2_METADATA_DISABLED=true \
+  -v "$HOME/.aws:/aws:ro" \
+  ghcr.io/atulkamble/aws-bedrock-ai-chatbot:v1.0.0
+```
+
+The non-root container must have read access to the mounted profile files. SSO cache paths and permissions may require a dedicated credential mount or temporary session credentials; never bake credentials into images. On EC2 use a suitable instance role and container credential configuration instead. Images are built for the hosted runner architecture (amd64); Apple Silicon may need `--platform linux/amd64` or a native local build. See [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/atulkamble/aws-bedrock-ai-chatbot/releases).
+
