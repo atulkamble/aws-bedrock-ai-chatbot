@@ -25,6 +25,8 @@ aws sts get-caller-identity --profile bedrock-lab
 
 If you already have working credentials, you may use your existing named profile instead. Never put credentials into source code or `.env`.
 
+Catalog discovery requires separate permissions such as bedrock:ListFoundationModels and bedrock:ListInferenceProfiles; the supplied inference-only policy does not grant these. Ask your administrator if needed.
+
 **Check model options** (replace `us-east-1` if needed):
 
 ```bash
