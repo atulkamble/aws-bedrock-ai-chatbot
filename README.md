@@ -58,6 +58,18 @@ flowchart LR
 - Validate input, handle service failures, expose a health endpoint and display token usage.
 - Document operational cost, security limitations and a path toward production readiness.
 
+### Objective-to-acceptance traceability
+
+| Objective | Requirement IDs | Acceptance evidence |
+|---|---|---|
+| Deliver responsive AI chat | FR-01, FR-02 | AC-01, AC-03 |
+| Preserve recent context and reset | FR-03 | AC-04, AC-05 |
+| Report model and token usage | FR-04, NFR-02 | AC-03; review configured token cap |
+| Validate input and handle failures | FR-05 | AC-06, AC-07 |
+| Secure AWS access | NFR-01 | AC-09 |
+| Support deployment and diagnostics | NFR-03, NFR-04 | AC-02, AC-08 |
+| Prepare for secure public access | NFR-05 | Future production acceptance; not part of lab |
+
 ## Features
 - ChatGPT-style responsive dark UI
 - Real Amazon Bedrock `Converse` API integration
@@ -191,6 +203,33 @@ flowchart LR
 
 The local SSO profile and EC2 instance role are alternative credential sources. The browser never receives AWS credentials. See [detailed architecture and configuration](docs/ARCHITECTURE.md).
 
+### Runtime configuration and limits
+
+| Setting | Default or limit | Purpose |
+|---|---|---|
+| `AWS_REGION` | `us-east-1` | Bedrock Runtime region |
+| `BEDROCK_MODEL_ID` | `amazon.nova-micro-v1:0` | Selected model or compatible inference profile |
+| `MAX_OUTPUT_TOKENS` | 512 | Maximum generated tokens per request |
+| Temperature | 0.5 | Generation variability |
+| Request body | 128 KiB | Maximum HTTP request size |
+| Conversation | 1–11 alternating messages | Recent context, ending with user |
+| Message length | 1–8000 characters | Input validation |
+| SDK connect / read timeout | 10 / 120 seconds | Network timeout configuration |
+
+### API contract
+
+| Method | Endpoint | Purpose | Success response |
+|---|---|---|---|
+| GET | `/` | Serve browser UI | 200 HTML |
+| GET | `/health` | Flask liveness only | 200 JSON status ok |
+| POST | `/chat` | Invoke Bedrock with conversation | 200 JSON response, model, usage, stopReason |
+
+| HTTP status | Meaning | Action |
+|---|---|---|
+| 400 | Invalid JSON or messages | Correct request |
+| 413 | Body exceeds configured limit | Reduce input |
+| 502 | Caught AWS SDK failure | Inspect server logs and AWS configuration |
+
 ## Project structure
 ```text
 .
@@ -231,6 +270,17 @@ Follow the phases in order. The existing source is supplied; these steps explain
 | 11 | Review billing, document findings and terminate temporary resources | Avoid unnecessary ongoing charges |
 
 Detailed procedures: [Local setup](docs/LOCAL_SETUP.md), [Architecture](docs/ARCHITECTURE.md), [EC2 deployment](docs/EC2_DEPLOYMENT.md), [Security and cost](docs/SECURITY_COST.md), [Troubleshooting](docs/TROUBLESHOOTING.md).
+
+### Prerequisites checklist
+
+| Prerequisite | Verification | Required for |
+|---|---|---|
+| Git | `git --version` | Clone repository |
+| Python 3.10+ | `python3 --version` or `py -3 --version` | Local application |
+| AWS CLI v2 | `aws --version` | AWS setup and diagnostics |
+| Approved AWS identity | `aws sts get-caller-identity` | Live inference |
+| Supported model and IAM access | Successful Converse test | Live chat |
+| EC2 launch and role permissions | Administrator approval | Optional EC2 lab |
 
 ### Step 1 — Prepare AWS and verify model access
 
@@ -364,6 +414,20 @@ flowchart TD
 
 Follow [EC2 deployment](docs/EC2_DEPLOYMENT.md). Create the scoped instance role, configure networking, launch Amazon Linux 2023 using [user data](scripts/ec2-user-data.sh), then verify service status and chat. Do not expose the unauthenticated application to the public internet.
 
+### EC2 lab configuration
+
+| Resource | Example setting | Notes |
+|---|---|---|
+| Region | us-east-1 | Match model and IAM policy |
+| AMI | Amazon Linux 2023 | Use supplied user data |
+| Instance type | t3.micro example | Confirm capacity and pricing |
+| Subnet | Public with internet gateway route | Public IPv4 and DNS required for this example |
+| Inbound TCP 5000 | Approved client IP only | Restricted HTTP demo |
+| Inbound TCP 22 | Approved IP only, if SSH used | Optional; SSM has separate prerequisites |
+| Outbound TCP 443 | Required service connectivity | Packages, GitHub, Bedrock |
+| Instance profile | Scoped Bedrock invocation role | No static access keys |
+| Service | bedrock-app | Gunicorn via systemd |
+
 ### Step 5 — Operational review
 
 ```mermaid
@@ -379,6 +443,32 @@ flowchart LR
 Budget alerts are optional configuration, not an implemented hard spending limit.
 
 Use [troubleshooting](docs/TROUBLESHOOTING.md) and [security and cost controls](docs/SECURITY_COST.md). Record actual results, review token usage and AWS charges.
+
+### Security and cost controls
+
+| Risk or cost driver | Current control or recommended action | Status |
+|---|---|---|
+| Credential exposure | SSO or instance profile; no keys in code | Design provided |
+| Unauthorized model access | Scoped InvokeModel policy | Example provided |
+| Excessive request size | 128 KiB and message limits | Implemented |
+| Excessive output tokens | Configurable output cap | Implemented |
+| Unauthorized public chat | Restrict security group; add auth and HTTPS for production | Lab restriction / future hardening |
+| Bedrock inference charges | Review input/output usage and model pricing | Manual review |
+| EC2, EBS and public IPv4 charges | Terminate lab resources and check billing | Manual cleanup |
+| Budget overruns | Configure AWS Budgets alerts | Optional; not a hard spending cap |
+
+### Troubleshooting quick reference
+
+| Symptom | Check |
+|---|---|
+| AccessDeniedException | Identity, region, scoped model/profile policy and organization restrictions |
+| Unsupported on-demand throughput | Select supported inference profile and update IAM |
+| Missing credentials | Renew SSO or verify EC2 instance profile |
+| Health works but chat fails | Inspect Flask or systemd logs; test Bedrock separately |
+| EC2 UI inaccessible | Public IP, route, security group and service status |
+| User data fails | Inspect cloud-init status and output log |
+
+See [full troubleshooting guide](docs/TROUBLESHOOTING.md).
 
 ## Acceptance criteria and expected deliverables
 
@@ -412,9 +502,31 @@ flowchart TD
 
 Demonstrate the architecture, local UI, a technical question and follow-up, token usage, reset, invalid input, offline test results and restricted EC2 access. Record each acceptance criterion as Pass, Fail or Not run, with evidence and any outstanding issue. Share the repository revision, setup guides, IAM policy, deployment script, operating instructions and known limitations. Obtain client approval only after agreed criteria are verified; no approval is implied by this sample.
 
+### Handover package
+
+| Deliverable | Location or evidence | Status |
+|---|---|---|
+| Application source | app.py and templates/ | Provided |
+| Architecture | README and docs/ARCHITECTURE.md | Provided |
+| Installation and deployment | docs/LOCAL_SETUP.md and docs/EC2_DEPLOYMENT.md | Provided |
+| IAM and automation | iam/ and scripts/ | Provided |
+| Test suite | tests/ | Provided; execution not verified |
+| Live inference and EC2 evidence | Learner or operator test record | Pending |
+| Client acceptance | Agreed sign-off record | Pending |
+
 ## Cleanup
 
 After demonstration, terminate lab-only EC2 resources, check EBS and public IP charges, remove unused lab IAM artifacts and review billing. Do not remove unrelated resources. See [cleanup guidance](docs/SECURITY_COST.md).
+
+### Cleanup checklist
+
+| Resource | Action | Evidence |
+|---|---|---|
+| Lab EC2 instance | Terminate when no longer needed | Instance state |
+| EBS volumes | Check and remove unused lab volumes | Volume inventory |
+| Public IP / Elastic IP | Release unused lab allocations if applicable | Address inventory |
+| IAM role and policy | Remove only unused lab-specific artifacts | IAM review |
+| Billing | Review remaining charges and budget alerts | Billing review |
 
 ## Future scope
 
