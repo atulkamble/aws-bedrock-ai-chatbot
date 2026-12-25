@@ -71,6 +71,20 @@ flowchart LR
 | Prepare for secure public access | NFR-05 | Future production acceptance; not part of lab |
 
 ## Features
+
+### Modern chat workspace
+
+| UI feature | Behavior |
+|---|---|
+| Responsive layout | Desktop sidebar and compact mobile workspace |
+| Theme switch | Light and dark modes for the current page |
+| Suggested prompts | Cloud, DevOps, Linux and AI learning shortcuts |
+| Message composer | Multiline input, character count, Enter to send and Shift+Enter for newline |
+| Response controls | Thinking indicator, copy response where clipboard access is supported, retry failed prompt |
+| Session details | Last response model and token count; new conversation reset |
+| Privacy | In-memory history, safe plain-text rendering, no browser AWS credentials |
+
+The interface uses native HTML, CSS and JavaScript without additional frontend dependencies. Clipboard access depends on browser security context. Browser rendering and live inference must be verified during acceptance testing.
 - ChatGPT-style responsive dark UI
 - Real Amazon Bedrock `Converse` API integration
 - Browser-managed multi-turn chat history
