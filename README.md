@@ -15,14 +15,66 @@ A practical **Generative AI chatbot** built using **Amazon Bedrock, Python Flask
 - Local macOS/Windows setup and mocked offline unit tests
 
 ## Architecture
+
 ```mermaid
 flowchart LR
- User[Web Browser] --> Flask[Flask on EC2 or local]
- Flask --> SDK[Boto3 Bedrock Runtime]
- SDK --> Model[Amazon Bedrock Foundation Model]
- Flask -.-> IAM[IAM Role]
- Flask -.-> Logs[CloudWatch / systemd]
+  subgraph Client["Client"]
+    U["User"] <--> UI["Browser UI and in-memory history"]
+  end
+  subgraph App["Application - local or EC2"]
+    F["Flask routes"] <--> V["Message validation"]
+    F <--> SDK["Boto3 bedrock-runtime"]
+    F --> L["Console or systemd journal"]
+    I["SSO profile or EC2 role"] -. credentials .-> SDK
+  end
+  subgraph AWS["AWS managed service"]
+    B["Bedrock Runtime Converse API"] <--> M["Selected model - Nova Micro by default"]
+  end
+  UI <-->|HTTP JSON| F
+  SDK <-->|HTTPS signed request| B
 ```
+
+### Chat request and response flow
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Browser
+  participant F as Flask
+  participant S as Boto3 SDK
+  participant B as Bedrock Runtime
+  participant M as Foundation model
+  U->>W: Open chatbot
+  W->>F: GET /
+  F-->>W: HTML CSS JavaScript
+  U->>W: Enter prompt
+  W->>F: POST /chat with recent history
+  F->>F: Validate and normalize messages
+  alt Invalid request
+    F-->>W: HTTP 400 or 413
+    W-->>U: Display error
+  else Valid request
+    F->>S: Converse with system prompt and token limit
+    S->>B: Signed HTTPS request
+    alt Inference succeeds
+      B->>M: Generate response
+      M-->>B: Generated text
+      B-->>S: Output, usage, stop reason
+      S-->>F: Response object
+      F-->>W: HTTP 200 JSON
+      W->>W: Update history and render textContent
+      W-->>U: Display answer and token count
+    else SDK or AWS error
+      B-->>S: Error (or SDK fails locally)
+      S-->>F: ClientError or BotoCoreError
+      F->>F: Log exception
+      F-->>W: HTTP 502 with generic error
+      W-->>U: Display failure
+    end
+  end
+```
+
+See [complete architecture documentation](docs/ARCHITECTURE.md) for local and EC2 deployment, IAM, validation, error handling and configuration.
 
 ## Project structure
 ```text
@@ -179,14 +231,7 @@ python -m unittest discover -s tests -v
 
 ### System architecture
 
-```mermaid
-flowchart TD
-  U[Browser] -->|HTTP lab / HTTPS production| F[Flask application on EC2]
-  F -->|Boto3 Converse API| B[Amazon Bedrock Runtime]
-  F -.instance profile.-> I[IAM role]
-  F -.logs and metrics.-> C[CloudWatch]
-  B --> M[Selected foundation model]
-```
+See [Architecture and application flow](docs/ARCHITECTURE.md) for the detailed deployment and security diagrams. The EC2 lab uses systemd journal logs; CloudWatch log shipping is not implemented.
 
 ### Request path
 1. Browser sends chat messages to `POST /chat`.
