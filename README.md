@@ -1,5 +1,9 @@
 # Amazon Bedrock AI Chatbot
 
+[![License: Non-Commercial Educational Use](https://img.shields.io/badge/License-Non--Commercial%20Educational%20Use-blue)](LICENSE)
+
+**Copyright © 2026 Atul Kamble. Commercial use requires prior written permission.**
+
 **Project author:** [Atul Kamble](https://atulkamble.com/) · [LinkedIn](https://www.linkedin.com/in/atuljkamble/) · [GitHub](https://github.com/atulkamble)
 
 A hands-on cloud and Generative AI project for an illustrative IT training client. Python Flask, Amazon Bedrock Converse and an optional Amazon EC2 deployment.
@@ -936,3 +940,9 @@ Source and documentation reviewed. Live AWS inference, EC2 deployment and actual
 | GitHub | [github.com/atulkamble](https://github.com/atulkamble) |
 
 Connect for cloud architecture, AWS, DevOps and generative AI projects.
+
+## License and commercial use
+
+This source-available project is licensed under the [Non-Commercial Educational Use License](LICENSE), not an OSI-approved open-source license. Personal learning and private non-commercial modifications are permitted; resale, paid training, commercial deployment, client work and unauthorized redistribution are prohibited unless separately authorized in writing. GitHub viewing and forking rights, applicable legal exceptions and third-party licenses remain unaffected.
+
+For commercial licensing, contact the maintainer through [atulkamble.com](https://atulkamble.com/) or [LinkedIn](https://www.linkedin.com/in/atuljkamble/).
