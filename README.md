@@ -484,6 +484,163 @@ Use [troubleshooting](docs/TROUBLESHOOTING.md) and [security and cost controls](
 
 See [full troubleshooting guide](docs/TROUBLESHOOTING.md).
 
+## AWS Management Console — complete hands-on deployment
+
+Use an approved AWS identity with permissions to inspect Bedrock, create IAM policies and roles, pass the EC2 role, launch EC2 and manage lab networking. Do not use root for routine work. Console labels may vary. This walkthrough uses the existing default VPC (or an equivalent public subnet) and us-east-1; it does not require a NAT gateway, custom KMS key or vector database.
+
+```mermaid
+flowchart TD
+ A["AWS Console: select region"] --> B["Bedrock model catalog and playground"]
+ B --> C["IAM: create scoped policy"]
+ C --> D["IAM: create EC2 role"]
+ D --> E["VPC: verify public subnet and routes"]
+ E --> F["EC2: launch with role and user data"]
+ F --> G["Verify service and browser chat"]
+ G --> H["Review billing and clean up"]
+```
+
+### Console step 1 — Verify Amazon Bedrock
+
+1. Sign in to [AWS Console](https://console.aws.amazon.com/).
+2. Select **US East (N. Virginia) — us-east-1**.
+3. Search for **Amazon Bedrock** and open **Model catalog**.
+4. Find **Amazon Nova Micro**; confirm the model ID is `amazon.nova-micro-v1:0` and direct on-demand inference is available in the region.
+5. Open the model in the chat/text playground if offered. Set maximum output tokens to 512 where available and enter: Explain Amazon VPC in three sentences.
+6. Run the prompt and verify a response. Playground requests may incur charges and can require additional permissions (including streaming invocation). The EC2 policy below is for non-streaming Converse only.
+
+Most serverless models are available automatically subject to IAM and account restrictions; do not assume a legacy model-access request is required. If a different model requires an inference profile, update both the IAM policy and the user-data model setting before launch. See [model access documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html).
+
+### Console step 2 — Create the IAM policy
+
+1. Open [IAM](https://console.aws.amazon.com/iam/) → Policies → Create policy.
+2. Select JSON and paste the following policy.
+3. Choose Next, name it `BedrockNovaMicroInvokePolicy`, review and create.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeNovaMicro",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel"
+      ],
+      "Resource": [
+        "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0"
+      ]
+    }
+  ]
+}
+```
+
+### Console step 3 — Create the EC2 IAM role
+
+1. IAM → Roles → Create role.
+2. Trusted entity type: AWS service. Use case: EC2.
+3. Select the custom policy `BedrockNovaMicroInvokePolicy`.
+4. Name the role `BedrockEC2Role`, review and create.
+5. Confirm the trust relationship allows `ec2.amazonaws.com` to assume the role. The EC2 role supplies temporary credentials; no access keys are needed.
+
+### Console step 4 — Verify networking
+
+Open [VPC Console](https://console.aws.amazon.com/vpc/) in us-east-1. Select an existing lab VPC and subnet. Check the subnet's associated route table has `0.0.0.0/0` targeting an attached internet gateway. Ensure DNS resolution and public IPv4 assignment are available. If no suitable VPC exists, use VPC → Create VPC → VPC and more, select public subnets only and no NAT gateway for this restricted lab; review the preview and charges before creation.
+
+### Console step 5 — Launch EC2
+
+Open [EC2 Console](https://console.aws.amazon.com/ec2/) → Instances → Launch instances.
+
+| Console field | Lab value |
+|---|---|
+| Name | bedrock-ai-server |
+| AMI | Amazon Linux 2023, x86_64 |
+| Instance type | t3.micro example; verify pricing and capacity |
+| Key pair | Existing or new key pair for SSH; store private key securely |
+| VPC and subnet | Verified public subnet |
+| Auto-assign public IP | Enable |
+| Security group | bedrock-chat-sg |
+| Inbound custom TCP 5000 | My IP only |
+| Inbound SSH 22 | My IP only, if SSH is used |
+| Outbound | Allow HTTPS and required DNS/network connectivity |
+| Storage | Default encrypted root volume; verify delete on termination |
+| Advanced details → IAM instance profile | BedrockEC2Role |
+| Metadata options | Require IMDSv2 |
+| Advanced details → User data | Paste the script below as plain text |
+
+Do not use Anywhere (0.0.0.0/0) for inbound 5000 or SSH. If using Session Manager instead of SSH, configure its separate instance permissions and connectivity first.
+
+```bash
+#!/bin/bash
+set -euxo pipefail
+dnf install -y python3 python3-pip git
+id ec2-user
+git clone https://github.com/atulkamble/aws-bedrock-ai-chatbot.git /opt/bedrock-app
+cd /opt/bedrock-app
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+chown -R ec2-user:ec2-user /opt/bedrock-app
+cat > /etc/systemd/system/bedrock-app.service <<'EOF'
+[Unit]
+Description=Amazon Bedrock AI Chatbot
+Wants=network-online.target
+After=network-online.target
+[Service]
+User=ec2-user
+WorkingDirectory=/opt/bedrock-app
+Environment=AWS_REGION=us-east-1
+Environment=BEDROCK_MODEL_ID=amazon.nova-micro-v1:0
+ExecStart=/opt/bedrock-app/.venv/bin/gunicorn --workers 2 --timeout 120 --bind 0.0.0.0:5000 app:app
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now bedrock-app
+```
+
+Review the configuration and estimated charges, then select Launch instance. Wait for running state and passing status checks. User data runs on first boot by default and may take several minutes.
+
+### Console step 6 — Verify deployment
+
+EC2 → Instances → select bedrock-ai-server → Connect. Use the SSH client tab with the selected key pair, or Session Manager if configured. Run these commands in the instance terminal:
+
+```bash
+sudo cloud-init status --wait
+sudo tail -100 /var/log/cloud-init-output.log
+sudo systemctl status bedrock-app --no-pager
+sudo journalctl -u bedrock-app -n 80 --no-pager
+curl -fsS http://127.0.0.1:5000/health
+```
+
+Expected health response: `{"status":"ok"}`. This does not prove model access.
+
+Copy the public IPv4 address from EC2 instance details and open `http://PUBLIC_IPV4:5000` from the approved client IP. This is plain HTTP for a restricted training demo only; do not enter sensitive data.
+
+| Test | Expected result |
+|---|---|
+| Open browser | Modern Bedrock AI workspace |
+| Ask Explain AWS S3 | AI-generated response |
+| Ask a follow-up | Recent context used |
+| Switch theme | Light/dark interface |
+| New conversation | History cleared |
+| Check session details | Model ID and token usage |
+
+If chat fails, inspect the service logs, role attachment, model availability and outbound connectivity. See [troubleshooting](docs/TROUBLESHOOTING.md).
+
+### Console step 7 — Review cost and clean up
+
+1. Open Billing and Cost Management → Budgets → Create budget. Configure a cost budget and alert threshold appropriate for your account; alerts do not enforce a hard spending limit.
+2. Review Cost Explorer for Bedrock, EC2, EBS and public IPv4 charges (billing data can lag).
+3. After collecting demo evidence, EC2 → Instances → select the lab instance → Instance state → Terminate instance.
+4. Check Volumes and Elastic IPs; remove only unused lab resources. Delete the lab security group, role and policy if no longer used. Remove a dedicated lab VPC only if created for this exercise and empty.
+5. Recheck billing. Do not delete shared or unrelated resources.
+
+The console creates the infrastructure; the included shell user data installs the application automatically. No local AWS CLI is required for this EC2 walkthrough, although instance-terminal commands are used for diagnostics. No resources are created merely by following this documentation in GitHub.
+
 ## Acceptance criteria and expected deliverables
 
 | Test | Expected result | Evidence to collect |
