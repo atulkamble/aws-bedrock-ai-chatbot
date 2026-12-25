@@ -78,6 +78,20 @@ flowchart LR
 
 ## Features
 
+
+### Formatted AI responses (Markdown)
+
+Model replies now render GitHub-Flavored Markdown (GFM), including headings, bold/italic text, nested lists, fenced code, tables, links, and blockquotes, rather than exposing raw `###` and `**` markers. Only assistant replies are rendered as Markdown; user input and errors remain plain text. Generated HTML is sanitized with DOMPurify before insertion, and raw model HTML is ignored. The original reply text remains the source for copy and chat context.
+
+**Browser dependency:** The frontend loads Marked and DOMPurify from jsDelivr CDN. If those scripts cannot load (e.g., offline or blocked by browser/network settings), responses safely fall back to plain text. For fully offline/production usage, vendor reviewed and pinned copies of these libraries locally and apply an appropriate Content Security Policy.
+
+After pulling the latest changes, restart Flask and hard-refresh the browser (`Cmd+Shift+R` on macOS):
+
+```bash
+git pull origin main
+bash scripts/run-local.sh
+```
+
 ### Modern chat workspace
 
 | UI feature | Behavior |
